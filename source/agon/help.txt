@@ -1,0 +1,15 @@
+Options :
+  -start <path>    a program on the storage (.bin, .bas or .bbc), or a card's image (.img)
+  -card <path>     an image, without starting anything
+  -allstorage      the card is all of the storage, and not only the folder "card"
+  -turbo           the processor as fast as there is time for
+  -speed <n>       run at n times the speed, 1-16 ; 0 is flat out
+  -frames <n>      run for n frames (60 a second), then close
+  -press <text>    hold the joysticks : "160:a 170:- 200:rb/l" is the first button at frame 160, nothing at
+                   170, then right and the second, with left on the other joystick. The letters are u d l r a b
+  -type <text>     press the keys that type it, when it has started. \n is RETURN
+  -screenshot <f>  save the display (a PPM file) when it closes
+  -dump <f>        save the first 1M of its memory when it closes
+  -samples <f>     save the sound : 16 bit samples, two channels, 48000Hz
+
+Print Screen is the menu, and Scroll Lock the debugger. Ctrl-Escape restarts it. Ctrl-F12 is turbo.

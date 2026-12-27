@@ -1,0 +1,278 @@
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Name :      debugger.c
+//      Purpose :   eZ80 debugger : keys, running, stopping, stepping and breakpoints.
+//      Date :      24th December 2026
+//      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+//
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Running, the CPU runs at full speed. The breakpoint and the step over address are in
+//      ez80.breakAddress[] : it stops before running either. Scroll Lock is checked between
+//      calls of EZ80Execute() (a scanline's worth). Stopped, EZ80Execute() waits here
+//      (keeping the display, USB and keys going) until it is told to step or run.
+//
+//          Scroll Lock Stop (running), and show the debugger ; stopped, run
+//          F5, ESC     Run
+//          F7          Step one instruction
+//          F8          Step over a call, rst, or a block instruction
+//          F9          Breakpoint at the top of the disassembly (again : none)
+//          F2          The disassembly back to the PC
+//          F1          Reset the machine
+//          0-9 A-F     The disassembly's address ; with SHIFT or CTRL, the memory's
+//          TAB         Held, shows the machine's display
+//
+
+#include <string.h>
+#include "common_module.h"
+#include "keyboard_module.h"
+#include "sound_module.h"
+#include "usb_keycodes.h"
+#include "ez80.h"
+#include "ez80_debugger.h"
+#include "debugger_local.h"
+
+#define KEY_CALLS   (64)                                                            // Running, the keys are checked every so many
+                                                                                    // calls : a few times a frame.
+
+static int callsLeft = 0;
+
+DEBUGGERSTATE dbg = {
+    .running = true,
+    .breakpoint = -1,
+    .stepBreakpoint = -1
+};
+uint8_t (*dbgPeek)(uint32_t address) = NULL;
+DBGINFOFUNCTION dbgInfo = NULL;
+static void (*machineReset)(void) = NULL;
+static void (*idle)(void) = NULL;
+
+static bool startStopped = false,started = false;
+static bool stepRequest = false,resetRequest = false,runRequest = false;
+static bool runOnRelease = false;                                                   // Run when the key that asked is up.
+static uint32_t lastKeyCheck,lastDraw;
+static bool wasDown[256];
+
+/**
+ * @brief      The machine's part : reading memory, its own lines, and resetting it.
+ */
+void DBGSetMachine(uint8_t (*peek)(uint32_t address),DBGINFOFUNCTION info,void (*reset)(void)) {
+    dbgPeek = peek;dbgInfo = info;machineReset = reset;
+}
+
+void DBGSetIdle(void (*function)(void)) { idle = function; }
+
+void DBGStartStopped(void) {
+    startStopped = true;
+}
+
+bool DBGIsShowing(void) {
+    return dbg.showing;
+}
+
+bool DBGIsStopped(void) {
+    return !dbg.running;
+}
+
+// *******************************************************************************************
+//
+//                                  Running and stopping
+//
+// *******************************************************************************************
+
+static int _RunCPU(int cycles) { return EZ80Execute(cycles); }
+
+static void _SetBreaks(bool on) {
+    ez80.breakAddress[0] = on ? (uint32_t)dbg.breakpoint : EZ_NOBREAK;ez80.breakAddress[1] = on ? (uint32_t)dbg.stepBreakpoint : EZ_NOBREAK;
+    if (on && (dbg.breakpoint >= 0 || dbg.stepBreakpoint >= 0)) ez80.lines |= EZ_LINE_BREAK; else ez80.lines &= ~EZ_LINE_BREAK;
+}
+
+static uint32_t _PC(void) { return ez80.pc; }
+
+static void _Redraw(void) {
+    DBGDrawScreen();
+    DBGPlatformShow();
+    lastDraw = COMClock();
+}
+
+/**
+ * @brief      Stop : sound off, the screen showing the PC.
+ */
+static void _Stop(void) {
+    _SetBreaks(false);
+    dbg.running = false;
+    dbg.stepBreakpoint = -1;
+    dbg.codeAddress = _PC();
+    DBGPlatformSound(false);
+    dbg.showing = true;
+    for (int i = 0;i < 256;i++) wasDown[i] = KBDIsUSBKeyDown(i);                    // (Scroll Lock is.)
+    _Redraw();
+}
+
+/**
+ * @brief      One instruction (and an interrupt before it, if there is one).
+ *
+ * @return     Cycles
+ */
+static int _StepOne(void) {
+    _SetBreaks(false);
+    return _RunCPU(1);
+}
+
+/**
+ * @brief      Run (F5, or stepping over). If the PC is on a breakpoint, that instruction is
+ *             run first.
+ *
+ * @return     Cycles run getting off it.
+ */
+static int _Run(void) {
+    int cycles = 0;
+    if ((int)_PC() == dbg.breakpoint || (int)_PC() == dbg.stepBreakpoint) cycles = _StepOne();
+    _SetBreaks(true);
+    dbg.running = true;
+    dbg.showing = false;
+    DBGPlatformShow();
+    DBGPlatformSound(true);
+    return cycles;
+}
+
+/**
+ * @brief      Where step over stops : after a call, rst or repeated instruction at the address, else -1 (it is just a step).
+ */
+int DBGStepOverAddress(uint32_t address) {
+    char text[48];
+    const int size = EZ80Disassemble(address,ez80.adl,dbgPeek,text);
+    static const char *const over[] = { "call","rst","djnz","ldir","lddr","cpir","cpdr","halt","otir","otdr","inir","indr" };
+    bool isOver = false;
+    for (int i = 0;i < (int)(sizeof(over) / sizeof(over[0]));i++) isOver |= strncmp(text,over[i],strlen(over[i])) == 0;
+    if (!isOver) return -1;
+    return ez80.adl ? (int)((address + size) & 0xFFFFFF) : (int)((address & 0xFF0000) | ((address + size) & 0xFFFF));
+}
+
+// *******************************************************************************************
+//
+//                                          Keys
+//
+// *******************************************************************************************
+
+static const uint8_t hexKeys[16] = {
+    KEY_0,KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6,KEY_7,KEY_8,KEY_9,KEY_A,KEY_B,KEY_C,KEY_D,KEY_E,KEY_F
+};
+
+/**
+ * @brief      Check the keys (at most once a millisecond), acting on those that have gone
+ *             down.
+ */
+static void _Keys(void) {
+    uint32_t now = COMClock();
+    if (now == lastKeyCheck) return;
+    lastKeyCheck = now;
+    bool keys[256];
+    for (int i = 0;i < 256;i++) keys[i] = KBDIsUSBKeyDown(i);
+    #define PRESSED(k)  (keys[k] && !wasDown[k])
+    bool changed = false;
+    if (dbg.running) {
+        if (PRESSED(KEY_SCROLLLOCK)) _Stop();
+    } else {
+        if (PRESSED(KEY_F1)) resetRequest = true;
+        for (int i = 0;i < 16;i++) {                                                // Hex digits into the code address,
+            if (PRESSED(hexKeys[i])) {                                              // with SHIFT or CTRL the data address.
+                bool data = KBDIsKeyDown(KBD_MODIFIER);
+                uint32_t *a = data ? &dbg.dataAddress : &dbg.codeAddress;
+                *a = ((*a << 4) | i) & 0xFFFFFF;
+                changed = true;
+            }
+        }
+        if (PRESSED(KEY_F2)) { dbg.codeAddress = _PC();changed = true; }
+        if (PRESSED(KEY_F5) || PRESSED(KEY_ESC) || PRESSED(KEY_SCROLLLOCK)) runOnRelease = true;
+        if (runOnRelease && !keys[KEY_F5] && !keys[KEY_ESC] && !keys[KEY_SCROLLLOCK]) {
+            runOnRelease = false;runRequest = true;                                 // Run once the key is up, so the
+        }                                                                           // program doesn't see it.
+        if (PRESSED(KEY_F7)) stepRequest = true;
+        if (PRESSED(KEY_F8)) {
+            dbg.stepBreakpoint = DBGStepOverAddress(_PC());
+            if (dbg.stepBreakpoint < 0) stepRequest = true; else runRequest = true;
+        }
+        if (PRESSED(KEY_F9)) {
+            dbg.breakpoint = (dbg.breakpoint == (int)dbg.codeAddress) ? -1 : dbg.codeAddress;
+            changed = true;
+        }
+        bool showing = !keys[KEY_TAB];                                              // TAB held : the display.
+        if (showing != dbg.showing) { dbg.showing = showing;changed = true; }
+    }
+    for (int i = 0;i < 256;i++) wasDown[i] = keys[i];
+    if (changed) _Redraw();
+}
+
+// *******************************************************************************************
+//
+//                                      EZ80Execute()
+//
+// *******************************************************************************************
+
+/**
+ * @brief      EZ80Execute(), under the debugger.
+ *
+ * @param[in]  cycles  Cycles to run
+ *
+ * @return     Cycles run : stopped, it waits here, returning 0 only if the application
+ *             is being closed.
+ */
+static int __attribute__((noinline)) _Execute(int cycles) {
+    if (!started) {
+        started = true;
+        DBGPlatformStart();
+        _SetBreaks(true);
+        if (startStopped) _Stop();
+    }
+    if (callsLeft < 0 || !dbg.running) { callsLeft = KEY_CALLS;_Keys(); }
+    int done = 0;
+    while (true) {
+        if (resetRequest) {                                                         // F1
+            resetRequest = false;
+            if (machineReset != NULL) machineReset(); else EZ80Reset();
+            dbg.codeAddress = _PC();
+            _Redraw();
+        }
+        if (dbg.running) break;
+        if (runRequest) {
+            runRequest = false;
+            done += _Run();
+            break;
+        }
+        if (stepRequest) {
+            stepRequest = false;
+            done += _StepOne();
+            dbg.codeAddress = _PC();
+            _Redraw();
+            return done;
+        }
+        if (!COMAppRunning()) return done;                                          // Closed : let the application end.
+        COMUpdate();
+        if (idle != NULL) idle();
+        _Keys();
+        if (COMClock() - lastDraw >= 100) _Redraw();
+    }
+    done += _RunCPU(cycles);
+    if (ez80.breakHit) {
+        ez80.breakHit = false;
+        _Stop();
+    }
+    return done;
+}
+
+/**
+ * @brief      EZ80Execute(), under the debugger. Nearly always there is nothing for it to do : it is
+ *             running, and it isn't time to look at the keys (all of them, so not at each line).
+ */
+int DBGExecute(int cycles) {
+    if (--callsLeft < 0 || !dbg.running || (ez80.lines & EZ_LINE_BREAK)) return _Execute(cycles);
+    return _RunCPU(cycles);
+}
+
+/**
+ * @brief      The CPU has been reset, which forgets the breakpoints.
+ */
+void DBGAfterReset(void) { _SetBreaks(dbg.running); }

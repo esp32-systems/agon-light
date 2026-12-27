@@ -1,0 +1,38 @@
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Name :      ez80_debugger.h
+//      Purpose :   CPU debugger, on the board and in the runtime.
+//      Date :      24th December 2026
+//      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+//
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Compiled when CPU_DEBUGGER is defined. The machine calls
+//      DBGExecute() to run the CPU, which calls EZ80Execute() at full speed, with the
+//      breakpoints in ez80.breakAddress[] : the CPU stops before running one. Scroll Lock
+//      stops it and shows the debugger's screen ; the runtime's -debug option starts it stopped.
+//      See documents/components/README.md.
+//
+//      The screen is drawn in the middle of the display's frame buffer, over what is there,
+//      which is put back when it goes. While it shows, the machine should not draw
+//      (DBGIsShowing()).
+//
+
+#pragma once
+
+#include <stdint.h>
+#include <stdbool.h>
+#include "ez80.h"
+
+typedef void (*DBGINFOFUNCTION)(int line,char *buffer);                             // A line of the machine's own
+
+void DBGSetMachine(uint8_t (*peek)(uint32_t address),DBGINFOFUNCTION info,void (*reset)(void));
+void DBGSetIdle(void (*function)(void));                                            // Called all the time while stopped
+void DBGStartStopped(void);                                                         // Start in the debugger (-debug)
+int DBGExecute(int cycles);                                                         // EZ80Execute(), under the debugger
+bool DBGIsShowing(void);                                                            // The debugger's screen is on the display.
+bool DBGIsStopped(void);
+int DBGStepOverAddress(uint32_t address);                                           // After a JSR or JSL there, else -1.
+void DBGAfterReset(void);                                                           // Call it when the CPU has been reset.
