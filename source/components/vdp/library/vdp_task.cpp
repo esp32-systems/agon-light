@@ -16,9 +16,6 @@
 #include "vdp_local.h"
 #include <atomic>
 #include <exception>
-extern "C" {
-#include "common_module.h"
-}
 
 #define TO_VDP      (4096)                                                          // Powers of 2
 #define FROM_VDP    (4096)
@@ -164,20 +161,14 @@ bool VDPDraw(bool all) { VDPMakePicture(all);return true; }
 //
 // *******************************************************************************************
 
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
-
-#define CORE        (1)
-#define PRIORITY    (4)
-#define STACK_BYTES (16 * 1024)
-
-static TaskHandle_t task = nullptr;
+//
+//      (FreeRTOS is in vdp_board.cpp, as the library has functions of its own with the same names.)
+//
 static std::atomic<bool> isAsleep;
 
-static void _Task(void *) { _Forever(); }
-bool VDPInitialise(void) { return xTaskCreatePinnedToCore(_Task,"vdp",STACK_BYTES,nullptr,PRIORITY,&task,CORE) == pdPASS; }
+bool VDPInitialise(void) { return VDPStartTask(_Forever); }
 
-static void _Wake(void) { if (isAsleep.exchange(false)) xTaskNotifyGive(task); }
+static void _Wake(void) { if (isAsleep.exchange(false)) VDPWakeTask(); }
 void VDPRunTo(uint64_t microseconds) {
     const uint32_t now = microseconds / 1000;
     if (now != milliseconds) { milliseconds = now;_Wake(); }
@@ -192,7 +183,6 @@ bool VDPDraw(bool all) {
 }
 
 bool VDPIsDrawing(void) { return isDrawWanted; }
-bool VDPIsDrawingTask(void) { return xTaskGetCurrentTaskHandle() == task; }
 
 void VDPService(void) {
     if (isDrawWanted) { VDPMakePicture(isDrawAll.exchange(false));isDrawWanted = false; }
@@ -203,7 +193,7 @@ void VDPService(void) {
 void VDPWait(void) {
     VDPService();
     isAsleep = true;
-    if (VDPBytesWaiting() == 0 && !isDrawWanted) ulTaskNotifyTake(pdTRUE,1);
+    if (VDPBytesWaiting() == 0 && !isDrawWanted) VDPSleepTask();
     isAsleep = false;
     VDPService();
 }

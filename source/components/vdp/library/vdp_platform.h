@@ -23,3 +23,7 @@ int VDPTakeByte(void);                                                          
 int VDPPeekByte(void);
 int VDPBytesWaiting(void);
 void VDPGiveByte(uint8_t b);                                                        // To it
+
+bool VDPStartTask(void (*function)(void));                                          // vdp_board.cpp : the board's task
+void VDPWakeTask(void);
+void VDPSleepTask(void);                                                            // Until it is woken, or a tick

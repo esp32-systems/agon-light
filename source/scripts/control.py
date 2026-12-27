@@ -232,7 +232,7 @@ class Storage:
 #
 # *******************************************************************************************
 
-JOYSTICK = { "up":1,"down":2,"left":4,"right":8,"a":0x100,"b":0x200 }
+JOYSTICK = { "up":1,"down":2,"left":4,"right":8,"a":16,"b":32 }
 REGISTERS = [ "AF","BC","DE","HL","IX","IY","SPL","SPS","PC","MB","ADL" ]
 
 #
