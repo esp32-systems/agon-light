@@ -77,6 +77,7 @@ Scroll Lock stops it, and shows the eZ80's instructions, registers and memory. A
 | F9 | Stop at the address at the top, or not |
 | F2 | Back to where it is |
 | 0 to F | Type an address. With Shift, for the memory below |
+| Up, Down | The memory, a screenful back or on |
 | Tab | Hold it to see the picture |
 | F1 | Restart |
 | F5 or Escape | Go on |

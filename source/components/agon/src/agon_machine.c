@@ -109,13 +109,13 @@ static void _DebuggerLines(int n,char *buffer) {                                
     int w,h,c;
     VDPGetSize(&w,&h,&c);
     switch (n) {
-        case 0: sprintf(buffer,"MODE %dx%d %d",w,h,c);break;
-        case 1: sprintf(buffer,"PB %02X",PRTPeek(0x9A));break;
-        case 2: sprintf(buffer,"PC %02X",PRTPeek(0x9E));break;
-        case 3: sprintf(buffer,"PD %02X",PRTPeek(0xA2));break;
-        case 4: sprintf(buffer,"UART %02X %02X",PRTPeek(0xC1),PRTPeek(0xC5));break;
-        case 5: sprintf(buffer,"T0 %02X%02X %02X",PRTPeek(0x82),PRTPeek(0x81),PRTPeek(0x80));break;
-        case 6: sprintf(buffer,"T1 %02X%02X %02X",PRTPeek(0x85),PRTPeek(0x84),PRTPeek(0x83));break;
+        case 0: sprintf(buffer,"VDU\t%dx%d %d",w,h,c);break;
+        case 1: sprintf(buffer,"PTB\t%02X",PRTPeek(0x9A));break;
+        case 2: sprintf(buffer,"PTC\t%02X",PRTPeek(0x9E));break;
+        case 3: sprintf(buffer,"PTD\t%02X",PRTPeek(0xA2));break;
+        case 4: sprintf(buffer,"UA\t%02X %02X",PRTPeek(0xC1),PRTPeek(0xC5));break;
+        case 5: sprintf(buffer,"T0\t%02X%02X %02X",PRTPeek(0x82),PRTPeek(0x81),PRTPeek(0x80));break;
+        case 6: sprintf(buffer,"T1\t%02X%02X %02X",PRTPeek(0x85),PRTPeek(0x84),PRTPeek(0x83));break;
     }
 }
 #endif
@@ -268,6 +268,9 @@ void KEEPINRAM(MCHRunFrame)(bool draw) {
         if (blankIn >= MCH_FRAMES * MCH_SLICES) {
             blankIn -= MCH_FRAMES * MCH_SLICES;blankFor = 8;
             VDPVerticalSync();PRTVerticalSync(true);
+            #ifdef CPU_DEBUGGER
+            DBGNewFrame();
+            #endif
         }
         PRTUpdate(clock);
         _RunTo(clock + MCH_SLICE);
