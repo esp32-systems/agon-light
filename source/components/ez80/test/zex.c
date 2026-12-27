@@ -22,6 +22,7 @@ static uint8_t memory[1 << 24];
 #define EZ80_WRITE(a,d)     memory[(a) & 0xFFFFFF] = (d)
 #define EZ80_IN(p)          (0xFF + (p) * 0)
 #define EZ80_OUT(p,d)       { (void)(p);(void)(d); }
+#define EZ80_CODE_AT(a)     memory
 #include "ez80_execute.h"
 
 #define BASE 0x040000

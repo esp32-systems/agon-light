@@ -1,20 +1,20 @@
 # The plan
 
-The X65 for the Olimex ESP32-P4-PC, Linux and Windows, by `/aux/systems/common/reference.md`.
+The Agon Light for the Olimex ESP32-P4-PC, Linux and Windows, by `/aux/systems/common/reference.md`.
 
-**Started 21st December 2026**, and put in this form on the 26th. A box is ticked the moment that part is done.
+**Started 26th December 2026.** A box is ticked the moment that part is done.
 
-- [x] The 65C816, the SGU-1 and the CGIA, written from the documentation.
-- [x] The framework from `gametank`.
-- [x] The machine : memory, timers, sums, serial port, keyboard, mouse and gamepads.
-- [x] HAM's colours.
-- [x] The old display chip, as a choice.
+- [x] The eZ80, checked with ZEXDOC.
+- [x] The framework from `x65`.
+- [x] The ports, timers, link and card. MOS and BBC BASIC.
+- [x] The video processor's program, and what it runs on.
+- [x] A folder as the card.
 - [x] The menu, settings, turbo and debugger.
-- [x] Its own tests, that need nobody's programs.
+- [x] Its own tests.
 - [x] The documents.
-- [x] On the board, at full speed.
-- [x] The Windows version.
-- [x] Its repository.
+- [ ] On the board, at full speed.
+- [ ] The Windows version.
+- [ ] Its repository.
 - [ ] Version 1.0.
 
 `../todo.md` has what could come after.

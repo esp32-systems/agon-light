@@ -1,34 +1,34 @@
-# Installing the X65 emulator
+# Installing the Agon Light emulator
 
 The emulator runs on the Olimex ESP32-P4-PC board, or on a Windows or Linux PC. It needs no ROMs. Programs are extra : `roms.md`.
 
 ## Installing it on the board
 
-You need the file `x65-board.bin`. You copy it to the board over USB with a program called esptool.
+You need the file `agon-board.bin`. You copy it to the board over USB with a program called esptool.
 
 1. Go to https://github.com/espressif/esptool/releases and download the file for your computer. Its name includes `windows`, `linux` or `macos`.
-2. Unpack it into a folder, and copy `x65-board.bin` into the folder that contains the esptool program.
+2. Unpack it into a folder, and copy `agon-board.bin` into the folder that contains the esptool program.
 3. Plug a USB cable into your PC and the board's USB-C socket.
 4. Open a terminal in that folder. On Windows, open the folder in Explorer, type `cmd` in the address bar and press Enter.
 5. On Windows, type:
 
    ```
-   esptool.exe write-flash 0 x65-board.bin
+   esptool.exe write-flash 0 agon-board.bin
    ```
 
    On Linux or a Mac, type:
 
    ```
-   ./esptool write-flash 0 x65-board.bin
+   ./esptool write-flash 0 agon-board.bin
    ```
 
 When it has finished, the board restarts and runs the emulator.
 
-If you build it yourself, the file is `source/x65/build/board/p4/firmware.factory.bin`.
+If you build it yourself, the file is `source/agon/build/board/p4/firmware.factory.bin`.
 
 ### Adding programs
 
-Put the board's SD card in your PC. Make a folder `x65` on it, and copy programs (`.xex`) there. Put the card back in the board and restart it. It shows a list of them.
+Put the board's SD card in your PC. Make a folder `agon` on it, and one called `card` in that. **`agon/card` is the Agon's own SD card** : copy programs there, in folders if you like. Put the card back in the board and restart it.
 
 ### If it doesn't work
 
@@ -46,8 +46,8 @@ sudo usermod -aG dialout $USER
 
 There is nothing to install: the emulator runs from its own folder.
 
-1. Unpack the Windows download into a folder, such as `C:\x65`. Keep `x65.exe` and `SDL3.dll` together.
-2. Copy some programs (`.xex`) into the same folder.
-3. Double-click `x65.exe`. It shows a list of them. Choose one with the arrow keys, and press Return.
+1. Unpack the Windows download into a folder, such as `C:\agon`. Keep `agon.exe` and `SDL3.dll` together.
+2. Make a folder called `card` in it, and copy programs there. That is the Agon's SD card.
+3. Double-click `agon.exe`. MOS starts. Type `bbcbasic` for BASIC, or press Print Screen for the menu, where "Program" has a list.
 
 `usage.md` has the keys.

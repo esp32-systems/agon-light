@@ -124,9 +124,13 @@ static void _Tick(void) {
 // *******************************************************************************************
 
 #ifdef _WIN32
-#include <windows.h>
+extern "C" {                                                                        // (windows.h has too many of the same names.)
+__declspec(dllimport) void *__stdcall ConvertThreadToFiber(void *parameter);
+__declspec(dllimport) void *__stdcall CreateFiber(size_t stack,void (__stdcall *start)(void *),void *parameter);
+__declspec(dllimport) void __stdcall SwitchToFiber(void *fibre);
+}
 static void *outside = nullptr,*inside = nullptr;
-static void WINAPI _Start(void *) { _Forever(); }
+static void __stdcall _Start(void *) { _Forever(); }
 static bool _Create(void) { outside = ConvertThreadToFiber(nullptr);inside = CreateFiber(STACK_SIZE,_Start,nullptr);return inside != nullptr; }
 static void _GoIn(void) { SwitchToFiber(inside); }
 static void _GoOut(void) { SwitchToFiber(outside); }

@@ -2,18 +2,18 @@
 
 For whoever picks this up. Read it first, then `plans.md`.
 
-**It works on the PC and the board.** `../todo.md` has what is left, and `../validation.md` what was tried.
+**It works on the PC.** `../todo.md` has what is left, and `../validation.md` what was tried.
 
 ## The rules
 
 - `/aux/systems/common/reference.md` is how everything is done here.
 - **The board isn't yours.** The owner has to say, each time.
-- **None of the X65's software is copied.** This is written from its documentation, and from what its emulator does when it is run. Don't read its firmware's or its emulator's source into this.
-- **No programs are in the repository**, or may be put on the web by us.
+- **Nothing GPL** : not FabGL, vdp-gl or fab-agon-emulator, not even to look something up.
+- **No programs are in the repository** but MOS and BBC BASIC.
 
 ## Things that would catch you out
 
-- The manual is wrong or silent in several places. `sources.md` has them all. Look there before "mending" something to match it.
-- The SGU-1's main volume is 0 after a reset, so a test that doesn't set it hears nothing.
-- The processor only just fits in the chip's fast memory. If the board's version doesn't link, and says "discards section", that is why.
-- The sound has a task of its own on the board, and none on the PC. A fault in the queue between them only shows on the board.
+- agon-vdp is one C++ file to the compiler (`vdp_firmware.cpp`), and its names clash with FreeRTOS's. What needs those is in `vdp_board.cpp`.
+- MOS is changed only if it is exactly the one that is here (`agon_rom.c`).
+- MOS's text is sent to the video processor a byte at a time, and can be stopped by it. A program that seems slow to start is waiting for the link.
+- BBC BASIC doesn't take quotes round a file's name, but MOS's `cd` and `load` do.

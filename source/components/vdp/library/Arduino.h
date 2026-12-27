@@ -35,6 +35,9 @@ using std::abs;
 #ifndef IRAM_ATTR
 #define IRAM_ATTR
 #endif
+#ifdef _WIN32
+typedef unsigned int uint;
+#endif
 #define INPUT                   (1)
 #define OUTPUT                  (2)
 #define LOW                     (0)

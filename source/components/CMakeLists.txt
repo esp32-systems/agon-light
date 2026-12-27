@@ -90,4 +90,8 @@ set_source_files_properties(${VDP_SOURCES} PROPERTIES COMPILE_OPTIONS "-std=gnu+
     INCLUDE_DIRECTORIES "${CMAKE_CURRENT_LIST_DIR}/vdp/library;${CMAKE_CURRENT_LIST_DIR}/vdp/firmware")
 set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/agon/src/agon_rom.c PROPERTIES COMPILE_DEFINITIONS "MOS_FILE=\"${MOS_FILE}\";BASIC_FILE=\"${BASIC_FILE}\""
     OBJECT_DEPENDS "${MOS_FILE};${BASIC_FILE}")
+#
+#       ESP-IDF turns jump tables off, and then each of the eZ80's instructions is found by a dozen comparisons.
+#
+set_source_files_properties(${CMAKE_CURRENT_LIST_DIR}/agon/src/agon_machine.c PROPERTIES COMPILE_OPTIONS "-fjump-tables;-fno-gcse;-O2")
 target_compile_options(${COMPONENT_LIB} PRIVATE -Wall -Wno-unused-variable -Wno-unused-function -Wno-char-subscripts)

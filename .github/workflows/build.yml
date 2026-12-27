@@ -131,5 +131,5 @@ jobs:
           mv agon-windows agon && zip -qr agon-windows.zip agon
           (cd agon-board && zip -qr ../agon-board.zip *)
           gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
-            --notes "It needs no ROMs. roms.md says where programs are. The board : esptool write-flash 0 agon-board.bin, as install.md says" \
+            --notes "It needs no ROMs : MOS and BBC BASIC are in it. roms.md says where programs are. The board : esptool write-flash 0 agon-board.bin, as install.md says" \
             agon-linux/agon-linux.tar.gz agon-windows.zip agon-board.zip agon-board/agon-board.bin

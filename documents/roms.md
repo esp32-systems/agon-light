@@ -1,13 +1,15 @@
 # ROMs, and programs
 
-**It needs no ROMs.** An X65 loads its programs from USB or SD, and the emulator does that part.
-
-A program is an `.xex` file, like the Atari 8-bit computers' : parts, each with where it goes. One has to be the reset vector.
+**It needs no ROMs.** MOS 3.0.2, BBC BASIC 1.06 and the video processor's 2.16 are in the program, as their licences let them be.
 
 | | |
 | --- | --- |
-| https://x65pc.itch.io | Games, by the X65's author and others |
-| https://git.chrome.pl/X65/emu, in `roms` | Demonstrations of each mode, and tests |
-| https://x65.zone | The X65 |
+| https://agonplatform.github.io/agon-docs | The Agon's documents |
+| https://github.com/AgonPlatform | Its software |
+| https://github.com/tomm/popup-mos | A card with many programs and games on it |
 
-None are included, as they are others' and most have no licence. The X65 needs an `.xex` : some games on itch.io only run in the browser, and their file is inside.
+Copy programs to the `card` folder (`usage.md`). None are included, as they are others'.
+
+## Another MOS
+
+Put it on the storage as `roms/agon/MOS.bin`. The card then has to be an image, as the folder only works with the MOS that is here.

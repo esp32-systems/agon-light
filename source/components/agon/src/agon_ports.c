@@ -162,7 +162,7 @@ static bool isBlank = false;
 static uint8_t _Pins(int n) {                                                       // What is on them from outside
     if (n == 0) return 0xFD | (isBlank ? 0x02 : 0);
     const uint8_t pads = PADPort(n - 1);
-    return (n == 2) ? (pads & ~0x08) | (VDPIsReady() ? 0 : 0x08) : pads & ~0x08;    // The UARTs' "clear to send" are C3 and D3, low.
+    return (n == 2) ? (pads & ~0x08) | (VDPIsReady() ? 0 : 0x08) : pads;            // D3 is the serial link's "clear to send". C3 is a joystick's.
 }
 
 static uint8_t _PortRead(int n) {

@@ -26,6 +26,7 @@
 #include "vdp_module.h"
 #ifndef RUNTIME
 #include "esp_heap_caps.h"
+#include "esp_attr.h"
 #endif
 #ifdef CPU_DEBUGGER
 #include "ez80_debugger.h"
@@ -48,23 +49,58 @@ static char started[FS_MAXFILENAMESIZE + 1] = "";
 //
 // *******************************************************************************************
 
-static uint8_t _ReadOther(uint32_t a);
-static void _WriteOther(uint32_t a,uint8_t d);
+//
+//      The processor's own 8K can be at the end of any 64K. If it is in the first 1M then it is in mchMemory, and what is under it is
+//      kept. Otherwise it is where nothing else is. Either way what is read below 1M needn't be asked about, nor what is written to
+//      RAM, and the instructions only when there is a jump : there is room before and after "chip" for one that leaves it.
+//
+#define EDGE                (256)
+#define NOWHERE             (16)
+
+static uint8_t *under = NULL;                                                       // What it is over
+static uint8_t nowhere[NOWHERE];                                                    // FF : a jump to 38
 static uint32_t chipFrom = 0xFFE000;
 
-#define EZ80_READ(a)        (__builtin_expect((uint32_t)((a) - chipFrom) < MCH_CHIP_SIZE || (a) >= MCH_MEMORY,0) ? _ReadOther(a) : memory[(a)])
-#define EZ80_WRITE(a,d)     { const uint32_t _to = (a);if (__builtin_expect(_to - MCH_RAM < MCH_RAM_SIZE && _to - chipFrom >= MCH_CHIP_SIZE,1)) memory[_to] = (d); else _WriteOther(_to,(d)); }
+static uint8_t _ReadOther(uint32_t a);
+static void _WriteOther(uint32_t a,uint8_t d);
+static const uint8_t *_CodeOther(uint32_t a);
+static void _MoveChip(uint32_t to);
+
+#ifndef RUNTIME
+#define EZ80_CODE           IRAM_ATTR
+#endif
+#define EZ80_BEGIN          uint8_t * const memory = mchMemory;
+#define EZ80_READ(a)        (__builtin_expect((a) < MCH_MEMORY,1) ? memory[(a)] : _ReadOther(a))
+#define EZ80_WRITE(a,d)     { const uint32_t _to = (a);if (__builtin_expect(_to - MCH_RAM < MCH_RAM_SIZE,1)) memory[_to] = (d); else _WriteOther(_to,(d)); }
+#define EZ80_CODE_AT(a)     (__builtin_expect((a) < MCH_MEMORY,1) ? memory : _CodeOther(a))
 #define EZ80_IN(p)          PRTRead(p)
-#define EZ80_OUT(p,d)       { PRTWrite((p),(d));chipFrom = prtChipOn ? (prtChipPage << 16) | 0xE000 : 0x1000000; }
-#define memory              mchMemory
+#define EZ80_OUT(p,d)       { PRTWrite((p),(d));_MoveChip(prtChipOn ? (prtChipPage << 16) | 0xE000 : 0x1000000); }
 #include "ez80_execute.h"
-#undef memory
 
-static uint8_t __attribute__((noinline)) KEEPINRAM(_ReadOther)(uint32_t a) { return (a - chipFrom < MCH_CHIP_SIZE) ? chip[a - chipFrom] : 0xFF; }
-static void __attribute__((noinline)) KEEPINRAM(_WriteOther)(uint32_t a,uint8_t d) { if (a - chipFrom < MCH_CHIP_SIZE) chip[a - chipFrom] = d; }
+static bool _IsChip(uint32_t a) { return a - chipFrom < MCH_CHIP_SIZE; }
+static uint8_t __attribute__((noinline)) KEEPINRAM(_ReadOther)(uint32_t a) { return _IsChip(a) ? chip[a - chipFrom] : 0xFF; }
+static void __attribute__((noinline)) KEEPINRAM(_WriteOther)(uint32_t a,uint8_t d) {
+    if (_IsChip(a)) { if (a < MCH_MEMORY) mchMemory[a] = d; else chip[a - chipFrom] = d; }
+}
+static const uint8_t * __attribute__((noinline)) KEEPINRAM(_CodeOther)(uint32_t a) {
+    return (a >= MCH_MEMORY && a - chipFrom + EDGE / 2 < MCH_CHIP_SIZE + EDGE) ? chip - chipFrom : nowhere - a;
+}
 
-uint8_t MCHPeek(uint32_t a) { a &= 0xFFFFFF;return (a - chipFrom < MCH_CHIP_SIZE || a >= MCH_MEMORY) ? _ReadOther(a) : mchMemory[a]; }
-void MCHPoke(uint32_t a,uint8_t d) { a &= 0xFFFFFF;if (a - MCH_RAM < MCH_RAM_SIZE && a - chipFrom >= MCH_CHIP_SIZE) mchMemory[a] = d; else _WriteOther(a,d); }
+static void __attribute__((noinline)) _MoveChip(uint32_t to) {
+    if (to == chipFrom) return;
+    if (chipFrom < MCH_MEMORY) {
+        memcpy(chip,mchMemory + chipFrom,MCH_CHIP_SIZE);
+        memcpy(mchMemory + chipFrom,under,MCH_CHIP_SIZE);
+    }
+    chipFrom = to;
+    if (chipFrom < MCH_MEMORY) {
+        memcpy(under,mchMemory + chipFrom,MCH_CHIP_SIZE);
+        memcpy(mchMemory + chipFrom,chip,MCH_CHIP_SIZE);
+    }
+}
+
+uint8_t MCHPeek(uint32_t a) { a &= 0xFFFFFF;return (a >= MCH_MEMORY) ? _ReadOther(a) : mchMemory[a]; }
+void MCHPoke(uint32_t a,uint8_t d) { a &= 0xFFFFFF;if (a - MCH_RAM < MCH_RAM_SIZE) mchMemory[a] = d; else _WriteOther(a,d); }
 
 #ifdef CPU_DEBUGGER
 static void _DebuggerLines(int n,char *buffer) {                                    // At most 17 characters, or 9 for 1 to 3
@@ -97,13 +133,15 @@ void *VDPAllocate(size_t size) {
 }
 
 bool MCHInitialise(void) {
-    mchMemory = VDPAllocate(MCH_MEMORY);
+    mchMemory = VDPAllocate(MCH_MEMORY);under = VDPAllocate(MCH_CHIP_SIZE);
     #ifdef RUNTIME
-    chip = malloc(MCH_CHIP_SIZE);
+    chip = malloc(MCH_CHIP_SIZE + 2 * EDGE);
     #else
-    chip = heap_caps_malloc(MCH_CHIP_SIZE,MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL);
+    chip = heap_caps_malloc(MCH_CHIP_SIZE + 2 * EDGE,MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL);
     #endif
-    if (mchMemory == NULL || chip == NULL || !VIDInitialise() || !VDPInitialise()) return false;
+    if (mchMemory == NULL || under == NULL || chip == NULL || !VIDInitialise() || !VDPInitialise()) return false;
+    memset(chip,0xFF,MCH_CHIP_SIZE + 2 * EDGE);chip += EDGE;
+    memset(nowhere,0xFF,NOWHERE);
     #ifdef CPU_DEBUGGER
     DBGSetMachine(MCHPeek,_DebuggerLines,MCHReset);
     #endif
@@ -111,11 +149,12 @@ bool MCHInitialise(void) {
 }
 
 void MCHReset(void) {
+    chipFrom = 0xFFE000;
     memset(mchMemory,0xFF,MCH_MEMORY);memset(mchMemory + MCH_RAM,0,MCH_RAM_SIZE);memset(chip,0,MCH_CHIP_SIZE);
     ROMLoad(mchMemory);
     owed = 0;blankIn = blankFor = 0;
     VDPReset();
-    PRTReset();chipFrom = 0xFFE000;
+    PRTReset();
     EZ80Reset();
     VIDRedraw();
     #ifdef CPU_DEBUGGER

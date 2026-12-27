@@ -1,5 +1,5 @@
 # Changes
 
-## 26th December 2026 : version 1.0
+## Not released yet
 
-- **The first version.** An X65 : the 65C816, 16M, the CGIA with every mode and sprites, the SGU-1, the keyboard, a mouse and four gamepads, a menu, and a debugger.
+- **The first version.** An Agon Light : the eZ80, MOS and BBC BASIC, a folder or an image as its card, the video processor's own program, sound, the keyboard, a mouse and two joysticks, a menu, and a debugger.

@@ -1,7 +1,21 @@
-X65 emulator
+Agon Light emulator
 Copyright (c) 2026 Paul Robson
 
 It is under the MIT License, which is in LICENSE. It has parts by others, under their own licences :
+
+    Agon MOS 3.0.2 (agon/firmware/MOS.bin), by Dean Belfield, Steve Sims and others, MIT License
+    (LICENSE.mos beside it). It includes FatFs R0.14b,
+    Copyright (C) 2021, ChaN, whose licence lets it be used and redistributed.
+
+    BBC BASIC for the Agon 1.06 (agon/firmware/BBCBASIC.bin), by R.T. Russell, and Dean Belfield,
+    zlib License (LICENSE.bbcbasic beside it). It is as they made it.
+
+    The video processor's program, agon-vdp 2.16.0 (vdp/firmware), by Dean Belfield, Steve Sims and
+    others, MIT License. What was changed is in the README there.
+
+    ttxtfont.h, and characters in agon_fonts.h, from BBC BASIC for SDL 2.0, by R.T. Russell, zlib License.
+
+    span.h, by Tristan Brindle, Boost Software License 1.0.
 
     The HDMI bridge's driver (lt8912b), by Espressif Systems, Apache License 2.0 : the board only.
 
@@ -14,4 +28,4 @@ It is under the MIT License, which is in LICENSE. It has parts by others, under 
     ESP-IDF (Apache License 2.0), TinyUSB (MIT License) and Espressif's audio codec driver (Apache
     License 2.0) : the board only, and downloaded when it is built.
 
-The X65 is by Tomasz Sterna. None of its firmware or its emulator is here. No programs are included.
+The Agon Light is by Bernardo Kastrup. No other programs are included.

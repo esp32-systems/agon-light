@@ -2,5 +2,5 @@
 
 | | |
 | --- | --- |
-| `x65.md` | The machine : `x65`, `cpu65816` and `sgu1` |
+| `agon.md` | The machine : `agon`, `ez80` and `vdp` |
 | `others.md` | What most of the emulators here share |
