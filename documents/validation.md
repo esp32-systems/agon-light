@@ -27,7 +27,7 @@ An ESP32-P4-PC, revision 1.3, by `control.py`.
 | | Frames a second | Core 0 |
 | --- | --- | --- |
 | MOS, waiting | 60 | 64% busy |
-| Rokky, Life, the sprites and the cube | 60 | 63% to 68% |
+| Rokky, Life, the sprites and the cube | 60 | 62% to 68% |
 | Tetris, which never waits | 57 : 0.95 of real speed | All of it |
 | Nova Star's start, in BASIC | 55 : 0.92 | All of it, at first |
 | Sums in BASIC, without stopping | 54 : 0.90 | All of it |
