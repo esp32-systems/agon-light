@@ -20,6 +20,8 @@
 //                                              them for a relative jump.
 //      and may have
 //          EZ80_BEGIN                          Declarations, before the rest
+//          EZ80_READS_AT(a), EZ80_WRITES_AT(a) Where the 4 bytes from there are, if they are only memory, or NULL. Words are quicker
+//                                              like this, if the host can read and write them at any address.
 //
 //      The program counter is a pointer, "at", and there are cycles left until it gets to "end" : so each byte of an instruction
 //      is a cycle without anything to count. Anything else that takes time brings the end nearer.
@@ -55,6 +57,13 @@ static int ezLimit,ezLeft;                                                      
 #define RA              (accumulator)                                              // These two are kept in the host's registers
 #define RF              (flags)
 
+#ifndef EZ80_READS_AT
+#define EZ80_READS_AT(a) NULL
+#define EZ80_WRITES_AT(a) NULL
+#endif
+typedef uint32_t __attribute__((aligned(1),may_alias)) EZ_ANY32;                     // At any address
+typedef uint16_t __attribute__((aligned(1),may_alias)) EZ_ANY16;
+
 #define LEFT            ((int)(end - at))
 #define USE(n)          { end -= (n); }
 #define WHERE           ((uint32_t)(at - code))
@@ -65,31 +74,28 @@ static int ezLimit,ezLeft;                                                      
 #define FETCH(v)        { v = *at++; }
 #define LOAD(a,v)       { v = EZ80_READ(a);USE(1); }
 #define STORE(a,v)      { EZ80_WRITE((a),(v));USE(1); }
-#define IMMEDIATE(v)    { uint32_t _b;FETCH(v);FETCH(_b);v |= _b << 8;if (immLong) { FETCH(_b);v |= _b << 16; } }
+#define IMMEDIATE(v)    { if (immLong) { v = *(const EZ_ANY32 *)at & 0xFFFFFF;at += 3; } else { v = at[0] | (at[1] << 8);at += 2; } } // The host is little endian
 #define DISPLACED(v)    { uint32_t _b;FETCH(_b);v = ADDRESS(R(x) + (int8_t)_b); }
-#define LOADW(a,v)      { const uint32_t _a = (a);uint32_t _b;LOAD(_a,v);LOAD(ADDRESS(_a + 1),_b);v |= _b << 8;if (isLong) { LOAD(ADDRESS(_a + 2),_b);v |= _b << 16; } }
-#define STOREW(a,d)     { const uint32_t _a = (a),_v = (d);STORE(_a,(uint8_t)_v);STORE(ADDRESS(_a + 1),(uint8_t)(_v >> 8));if (isLong) STORE(ADDRESS(_a + 2),(uint8_t)(_v >> 16)); }
+#define LOADW(a,v)      { const uint32_t _a = (a);const uint8_t *_p; \
+                          if (isLong && (_p = EZ80_READS_AT(_a)) != NULL) { v = *(const EZ_ANY32 *)_p & 0xFFFFFF;USE(3); } else { \
+                              uint32_t _b; \
+                              LOAD(_a,v);LOAD(ADDRESS(_a + 1),_b);v |= _b << 8;if (isLong) { LOAD(ADDRESS(_a + 2),_b);v |= _b << 16; } \
+                          } }
+#define STOREW(a,d)     { const uint32_t _a = (a),_v = (d);uint8_t *_p; \
+                          if (isLong && (_p = EZ80_WRITES_AT(_a)) != NULL) { *(EZ_ANY16 *)_p = _v;_p[2] = _v >> 16;USE(3); } else { \
+                              STORE(_a,(uint8_t)_v);STORE(ADDRESS(_a + 1),(uint8_t)(_v >> 8));if (isLong) STORE(ADDRESS(_a + 2),(uint8_t)(_v >> 16)); \
+                          } }
 #define PUSHB(p,k,m,v)  { p = (p - 1) & (k);STORE(p | (m),(uint8_t)(v)); }
 #define PUSHL(v)        PUSHB(s->spl,0xFFFFFF,0,v)                                   // A byte, on the long stack
 #define PUSHS(v)        PUSHB(s->sps,0xFFFF,(uint32_t)s->mbase << 16,v)               // and on the short one
 #define POPL(v)         { LOAD(s->spl,v);s->spl = (s->spl + 1) & 0xFFFFFF; }
 #define POPS(v)         { LOAD(s->sps | ((uint32_t)s->mbase << 16),v);s->sps = (s->sps + 1) & 0xFFFF; }
-#define PUSHW(d)        { const uint32_t _w = (d); \
-                          if (isLong) { \
-                              const uint32_t _p = s->spl;s->spl = (_p - 3) & 0xFFFFFF; \
-                              STORE((_p - 1) & 0xFFFFFF,(uint8_t)(_w >> 16));STORE((_p - 2) & 0xFFFFFF,(uint8_t)(_w >> 8));STORE((_p - 3) & 0xFFFFFF,(uint8_t)_w); \
-                          } else {                                                  /* Then base is MBASE */ \
-                              const uint32_t _p = s->sps;s->sps = (_p - 2) & 0xFFFF; \
-                              STORE(((_p - 1) & 0xFFFF) | base,(uint8_t)(_w >> 8));STORE(((_p - 2) & 0xFFFF) | base,(uint8_t)_w); \
-                          } }
-#define POPW(v)         { uint32_t _b; \
-                          if (isLong) { \
-                              const uint32_t _p = s->spl;s->spl = (_p + 3) & 0xFFFFFF; \
-                              LOAD(_p,v);LOAD((_p + 1) & 0xFFFFFF,_b);v |= _b << 8;LOAD((_p + 2) & 0xFFFFFF,_b);v |= _b << 16; \
-                          } else { \
-                              const uint32_t _p = s->sps;s->sps = (_p + 2) & 0xFFFF; \
-                              LOAD(_p | base,v);LOAD(((_p + 1) & 0xFFFF) | base,_b);v |= _b << 8; \
-                          } }
+#define PUSHW(d)        { const uint32_t _w = (d);uint32_t _s; \
+                          if (isLong) _s = s->spl = (s->spl - 3) & 0xFFFFFF; else { s->sps = (s->sps - 2) & 0xFFFF;_s = s->sps | base; } \
+                          STOREW(_s,_w); }
+#define POPW(v)         { uint32_t _s; \
+                          if (isLong) { _s = s->spl;s->spl = (_s + 3) & 0xFFFFFF; } else { _s = s->sps | base;s->sps = (s->sps + 2) & 0xFFFF; } \
+                          LOADW(_s,v); }
 #define STACK           (*(isLong ? &s->spl : &s->sps))
 
 #define SETPC(v)        GOTO(s->adl ? ((v) & 0xFFFFFF) : (((v) & 0xFFFF) | ((uint32_t)s->mbase << 16)))
@@ -221,7 +227,7 @@ look:       end += kept;kept = 0;
             OP(01) IMMEDIATE(v);R(EZ_BC) = v;DONE
             OP(11) IMMEDIATE(v);R(EZ_DE) = v;DONE
             OP(21) IMMEDIATE(v);R(EZ_HL) = v;DONE
-            OP(31) IMMEDIATE(v);STACK = v;DONE
+            OP(31) IMMEDIATE(v);STACK = v & mask;DONE
             OP(02) STORE(ADDRESS(R(EZ_BC)),RA);DONE
             OP(12) STORE(ADDRESS(R(EZ_DE)),RA);DONE
             OP(0A) LOAD(ADDRESS(R(EZ_BC)),RA);DONE
@@ -574,7 +580,7 @@ blockX:                 STEP(R(EZ_HL),(op & 8) ? -1 : 1);if (op < 0xC0) STEP(R(E
                 DONE
             }
 trap:       RELATIVE(-1);                                                           // Not an instruction : it goes to 0. The bad byte's address is kept.
-            prefix = -1;isLong = s->adl;base = isLong ? 0 : (uint32_t)s->mbase << 16;
+            prefix = -1;isLong = s->adl;mask = isLong ? 0xFFFFFF : 0xFFFF;base = isLong ? 0 : (uint32_t)s->mbase << 16;
             PUSHW(WHERE);
             if (s->madl) PUSHL(2 + s->adl);
             SETPC(0);JUMPED();

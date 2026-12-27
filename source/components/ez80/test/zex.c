@@ -11,6 +11,9 @@
 //
 //      zex <zexdoc.com> [first test] [how many]      MBASE is 04, so it checks that too.
 //
+//      Three of its 67 can't be done : 50 has LD B,B and so on, which are suffixes here, and 59 and 60 have SLL. The eZ80 hasn't got
+//      either. So do 0 to 49, 51 to 58, and 61 on.
+//
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -61,6 +64,8 @@ int main(int argc,char **argv) {
         printf("%.*s",length,text);
         ez80.pc = BASE | m[ez80.sps] | (m[ez80.sps + 1] << 8);ez80.sps += 2;ez80.halted = false;
     }
-    printf("\n%d wrong\n",wrong);
-    return wrong != 0;
+    line[at] = 0;                                                                  // It says this without a new line
+    const bool finished = strstr(line,"Tests complete") != NULL;
+    printf("\n%d wrong%s\n",wrong,finished ? "" : ", but it STOPPED at an instruction that the eZ80 hasn't got : the parts after it weren't done");
+    return wrong != 0 || !finished;
 }

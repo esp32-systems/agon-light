@@ -12,9 +12,9 @@ The Agon Light for the Olimex ESP32-P4-PC, Linux and Windows, by `/aux/systems/c
 - [x] The menu, settings, turbo and debugger.
 - [x] Its own tests.
 - [x] The documents.
-- [ ] On the board, at full speed.
-- [ ] The Windows version.
-- [ ] Its repository.
+- [x] On the board. At full speed, but for programs that never wait (0.90 to 0.95).
+- [x] The Windows version, under Wine.
+- [x] Its repository.
 - [ ] Version 1.0.
 
 `../todo.md` has what could come after.

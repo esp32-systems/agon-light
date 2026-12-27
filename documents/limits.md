@@ -12,6 +12,7 @@
 - **The card is a folder** (`usage.md`). A program that reads its sectors itself needs a card's image instead.
 - The eZ80's cycles are close to the real one's, and not always the same.
 - **The video processor takes no time to draw**, so programs that draw a lot can be quicker than on a real one.
+- **On the board, a program that never waits is 5% to 10% slower than a real one**, and fewer of its pictures are drawn. One that waits for the frame, or for a key, isn't. The PC has no such limit.
 - Pictures are stretched to 1280 x 720 or less, so the edges of dots can be mixed.
 
 ## Not known

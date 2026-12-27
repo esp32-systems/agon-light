@@ -73,6 +73,8 @@ static void _MoveChip(uint32_t to);
 #define EZ80_READ(a)        (__builtin_expect((a) < MCH_MEMORY,1) ? memory[(a)] : _ReadOther(a))
 #define EZ80_WRITE(a,d)     { const uint32_t _to = (a);if (__builtin_expect(_to - MCH_RAM < MCH_RAM_SIZE,1)) memory[_to] = (d); else _WriteOther(_to,(d)); }
 #define EZ80_CODE_AT(a)     (__builtin_expect((a) < MCH_MEMORY,1) ? memory : _CodeOther(a))
+#define EZ80_READS_AT(a)    (__builtin_expect((a) < MCH_MEMORY - 3,1) ? memory + (a) : NULL)
+#define EZ80_WRITES_AT(a)   (__builtin_expect((a) - MCH_RAM < MCH_RAM_SIZE - 3,1) ? memory + (a) : NULL)
 #define EZ80_IN(p)          PRTRead(p)
 #define EZ80_OUT(p,d)       { PRTWrite((p),(d));_MoveChip(prtChipOn ? (prtChipPage << 16) | 0xE000 : 0x1000000); }
 #include "ez80_execute.h"

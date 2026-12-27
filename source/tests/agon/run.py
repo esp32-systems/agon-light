@@ -156,6 +156,62 @@ def Processor():
 
 # *******************************************************************************************
 #
+#                       A whole card : MOS reads and writes its blocks by SPI
+#
+# *******************************************************************************************
+
+def Name83(name):
+    base,_,kind = name.upper().partition(".")
+    return base.ljust(8).encode() + kind.ljust(3).encode()
+
+def MakeImage(path,files):                                                      # FAT16, 32M, with files in the root and "bin"
+    per,fat,reserved = 4,64,1                                                   # 2K clusters
+    total = 65536
+    boot = bytearray(512)
+    boot[0:3] = b"\xEB\x3C\x90";boot[3:11] = b"MSDOS5.0"
+    struct.pack_into("<HBHBHHBHHHII",boot,11,512,per,reserved,2,512,0,0xF8,fat,63,255,0,total)
+    boot[36] = 0x80;boot[38] = 0x29;boot[43:54] = b"AGON       ";boot[54:62] = b"FAT16   ";boot[510:512] = b"\x55\xAA"
+    table,room,data,following = [ 0xFFF8,0xFFFF ],{ "":bytearray(),"bin":bytearray() },bytearray(),2
+    def Add(content,kind,name,where):
+        nonlocal following
+        n = max(1,(len(content) + 2047) // 2048)
+        table.extend([ following + i + 1 for i in range(n - 1) ] + [ 0xFFFF ])
+        room[where] += Name83(name) + bytes([ kind ]) + bytes(14) + struct.pack("<HI",following,0 if kind == 0x10 else len(content))
+        data.extend(bytes(content).ljust(n * 2048,b"\0"));following += n
+    for name,content in files.items():
+        where,_,last = name.rpartition("/")
+        Add(content,0x20,last,where)
+    Add(bytes(room["bin"]),0x10,"bin","")
+    table = struct.pack("<{0}H".format(len(table)),*table).ljust(fat * 512,b"\0")
+    with open(path,"wb") as f:
+        f.write(bytes(boot) + table * 2 + bytes(room[""]).ljust(512 * 32,b"\0") + data);f.truncate(total * 512)
+
+def ReadImage(path,name):                                                       # A file in the root
+    d = open(path,"rb").read()
+    root,start = 512 * 129,512 * 161
+    for at in range(root,start,32):
+        if d[at:at + 11] != Name83(name): continue
+        cluster,size = struct.unpack_from("<HI",d,at + 26)
+        got = b""
+        while 2 <= cluster < 0xFFF0:
+            got += d[start + (cluster - 2) * 2048:start + (cluster - 1) * 2048]
+            cluster = struct.unpack_from("<H",d,512 + cluster * 2)[0]
+        return got[:size]
+    return b""
+
+def Image():
+    basic = open(os.path.join(ROOT,"source","components","agon","firmware","BBCBASIC.bin"),"rb").read()
+    program = "10 O%=OPENOUT(\"OUT.TXT\"):FOR I%=1 TO 1000:PRINT#O%,STR$(I%*I%):NEXT:CLOSE#O%\r\n"
+    with Card() as c:
+        path = os.path.join(c.root,"card.img")
+        for start in ("-card","-start"):
+            MakeImage(path,{ "autoexec.txt":b"bbcbasic test.bas\r\n","test.bas":program.encode(),"bin/bbcbasic.bin":basic })
+            c.Run(start,"/card.img","-frames","1500")
+            Check("A card's image, with {0} : read, and written".format(start),ReadImage(path,"out.txt").split(b"\r")[:-1] == [ str(i * i).encode() for i in range(1,1001) ],
+                  ReadImage(path,"out.txt")[:60])
+
+# *******************************************************************************************
+#
 #                                         control.py
 #
 # *******************************************************************************************
@@ -186,7 +242,7 @@ def ControlTest():
             p.terminate();p.wait()
 
 if __name__ == "__main__":
-    tests = [ Sums,Files,Pictures,Keys,Joysticks,Sound,Processor,ControlTest ]
+    tests = [ Sums,Files,Pictures,Keys,Joysticks,Sound,Processor,Image,ControlTest ]
     for t in [ t for t in tests if len(sys.argv) < 2 or t.__name__.lower() in sys.argv[1:] ]: t()
     print("{0} wrong".format(wrong))
     sys.exit(wrong != 0)

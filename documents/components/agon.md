@@ -4,7 +4,11 @@ An Agon is two computers with a serial link between them, and nothing else share
 
 ## The processor : `ez80`
 
-`ez80_execute.h` is included by `agon_machine.c`, so that its memory accesses are built in. It has the Z80 and ADL modes, their mixtures (`.lil` and so on), and the eZ80's own instructions. `ez80_disassemble.c` and `debugger` are for the debugger. `test/zex.c` runs ZEXDOC.
+`ez80_execute.h` is included by `agon_machine.c`, so that its memory accesses are built in. It has the Z80 and ADL modes, their mixtures (`.lil` and so on), and the eZ80's own instructions. `ez80_disassemble.c` and `debugger` are for the debugger.
+
+It has to be quick for the board. The program counter is a pointer, and the cycles left are how far it is from an end, so a byte of an instruction costs nothing to count. Each instruction goes straight on to the next one's code. A jump asks where the memory is, and nothing else does : the chip's own 8K is copied into the memory when it is put there (`_MoveChip`). A and F are in registers. In ADL mode 24 bits are read and written in one go. The code is in the board's internal RAM, and its file is compiled with jump tables, which ESP-IDF turns off.
+
+ `test/zex.c` runs ZEXDOC.
 
 ## The rest of its chip : `agon_ports.c`
 
