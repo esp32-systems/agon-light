@@ -28,7 +28,7 @@ If you build it yourself, the file is `source/agon/build/board/p4/firmware.facto
 
 ### Adding programs
 
-Put the board's SD card in your PC. Make a folder `agon` on it, and one called `card` in that. **`agon/card` is the Agon's own SD card** : copy programs there, in folders if you like. Put the card back in the board and restart it.
+Put the board's SD card in your PC. Make a folder `agon` on it, and one called `card` in that. **`agon-light/card` is the Agon's own SD card** : copy programs there, in folders if you like. Put the card back in the board and restart it.
 
 ### If it doesn't work
 

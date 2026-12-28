@@ -28,8 +28,8 @@
 #define DIRECTORY       "/"
 #define FILE_NAME       "/agon.cfg"
 #else
-#define DIRECTORY       "/agon"
-#define FILE_NAME       "/agon/agon.cfg"                                                      // The rest of the card is for other things.
+#define DIRECTORY       "/agon-light"
+#define FILE_NAME       "/agon-light/agon.cfg"                                                      // The rest of the card is for other things.
 #endif
 #define FILE_SIZE       (2048)                                                      // The most that is read
 #define USUAL_VOLUME    (70)

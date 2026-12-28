@@ -12,4 +12,4 @@ Copy programs to the `card` folder (`usage.md`). None are included, as they are 
 
 ## Another MOS
 
-Put it on the storage as `roms/agon/MOS.bin`. The card then has to be an image, as the folder only works with the MOS that is here.
+Put it on the storage as `roms/agon-light/MOS.bin`. The card then has to be an image, as the folder only works with the MOS that is here.
