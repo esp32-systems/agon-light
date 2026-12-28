@@ -1,7 +1,8 @@
 # Changes
 
-## Not released yet
+## 28th December 2026 : version 1.1
 
+- **Shift-Pause goes to the launcher's menu**, on a board that has the launcher.
 - **The debugger's keys are the same in every one of these emulators.** Up and Down move its memory, and Escape runs it. They are all in `documents/usage.md`.
 - **The debugger's cycles are those since the frame began**, in decimal.
 - **The debugger's names are green and its values cyan**, in columns.

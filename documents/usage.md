@@ -93,3 +93,7 @@ control.py shot   save the display, as shot.png
 ```
 
 `control.py try game.bin` puts a program on the board and starts it, which is quick when writing them.
+
+## The launcher
+
+On a board with the launcher, which keeps several systems in its flash, **Shift-Pause goes to the launcher's menu**. The machine is stopped at once, as when the board is reset. Without the launcher it does nothing.
