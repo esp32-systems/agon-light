@@ -17,9 +17,9 @@ enum { FF_MOUNT,FF_OPEN,FF_CLOSE,FF_READ,FF_WRITE,FF_LSEEK,FF_TRUNCATE,FF_SYNC,F
        FF_RENAME,FF_CHDIR,FF_GETCWD,FF_GETFREE,FF_GETLABEL,FF_SETLABEL };
 
 #ifdef RUNTIME
-#define ROM_DIRECTORY   ""
+#define ROM_DIRECTORY   "/roms/agon-light"
 #define HOME            ""
 #else
-#define ROM_DIRECTORY   "/roms"
+#define ROM_DIRECTORY   "/agon-light/system"
 #define HOME            "/agon-light"                                                     // The rest of the board's card is for other things.
 #endif

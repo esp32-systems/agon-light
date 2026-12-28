@@ -47,7 +47,7 @@ static bool isPatched = false;
 bool ROMIsPatched(void) { return isPatched; }
 
 bool ROMLoad(uint8_t *to) {
-    static char names[2][32] = { ROM_DIRECTORY "/agon-light/MOS.bin",ROM_DIRECTORY "/agon-light/mos.bin" };
+    static char names[2][40] = { ROM_DIRECTORY "/MOS.bin",ROM_DIRECTORY "/mos.bin" };
     const int own = agonMOSEnd - agonMOS;
     int size = 0;
     memset(to,0xFF,MCH_ROM_SIZE);

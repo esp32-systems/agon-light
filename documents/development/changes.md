@@ -2,7 +2,7 @@
 
 ## Not released yet
 
-- **Its directories on the SD card have the same name as the project** : `/agon` is now `/agon-light`, and `/roms/agon` is `/roms/agon-light`. Rename yours, or it won't find your files.
+- **On the SD card, everything is in `/agon-light`** : the ROMs in `/agon-light/system`, which were in `/roms`. It was `/agon` for the rest. Move yours, or it won't find them.
 
 ## 28th December 2026 : version 1.1
 
