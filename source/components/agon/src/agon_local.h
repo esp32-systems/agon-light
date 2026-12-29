@@ -11,6 +11,8 @@
 
 #pragma once
 
+#include "storage_module.h"
+
 #define FF_PORT         (0x10)
 
 enum { FF_MOUNT,FF_OPEN,FF_CLOSE,FF_READ,FF_WRITE,FF_LSEEK,FF_TRUNCATE,FF_SYNC,FF_OPENDIR,FF_CLOSEDIR,FF_READDIR,FF_STAT,FF_MKDIR,FF_UNLINK,
@@ -20,6 +22,6 @@ enum { FF_MOUNT,FF_OPEN,FF_CLOSE,FF_READ,FF_WRITE,FF_LSEEK,FF_TRUNCATE,FF_SYNC,F
 #define ROM_DIRECTORY   "/roms/agon-light"
 #define HOME            ""
 #else
-#define ROM_DIRECTORY   "/agon-light/system"
+#define ROM_DIRECTORY   STG_ROMS "agon-light"
 #define HOME            "/agon-light"                                                     // The rest of the board's card is for other things.
 #endif
