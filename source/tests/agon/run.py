@@ -235,9 +235,9 @@ def ControlTest():
             before = int(Do("status").split(",")[1].split()[0]);Do("run","30")
             Check("and runs so many frames",int(Do("status").split(",")[1].split()[0]) == before + 30,Do("status"))
             shots = []
-            for key in ("print","esc"):
+            for key in ("ctrl+f11","esc"):
                 shots.append(os.path.join(c.root,key + ".ppm"));Do("key",key);time.sleep(0.3);Do("shot",shots[-1])
-            Check("Print Screen is the menu",open(shots[0],"rb").read() != open(shots[1],"rb").read())
+            Check("Ctrl-F11 is the menu",open(shots[0],"rb").read() != open(shots[1],"rb").read())
         finally:
             p.terminate();p.wait()
 

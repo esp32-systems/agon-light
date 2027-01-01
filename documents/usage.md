@@ -36,7 +36,7 @@ If the card has no `bbcbasic.bin`, the one that is here is used. The clock is th
 
 ## Starting a program
 
-Type its name, as on an Agon, or choose it from "Program" in the menu, which Print Screen opens. A letter goes to the next name that starts with it. It starts :
+Type its name, as on an Agon, or choose it from "Program" in the menu, which Ctrl-F11 opens. A letter goes to the next name that starts with it. It starts :
 
 | | |
 | --- | --- |
@@ -55,7 +55,7 @@ The keyboard and mouse are the Agon's own. **Two USB gamepads are its joysticks.
 
 | | |
 | --- | --- |
-| Print Screen | The menu |
+| Ctrl-F11 | The menu |
 | Scroll Lock | The debugger |
 | Ctrl-F12 | Turbo |
 | Ctrl-Escape | Restart, as if it was turned off and on |
@@ -87,7 +87,7 @@ Whether a number in the code has 16 bits or 24 depends on the mode, ADL or Z80. 
 
 ## Controlling it from the PC
 
-`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
+`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. In the Windows and Linux downloads it is beside the emulator, as `control.py`, and needs Python 3. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
 
 ```
 control.py shot   save the display, as shot.png
