@@ -13,6 +13,7 @@ It needs a C and C++ compiler, CMake and SDL3. `build/agon --help` lists the opt
 
 | | |
 | --- | --- |
+| `<file>` | Start this file, from anywhere on the PC. It can be before or after the options |
 | `-storage <dir>` | Where the board's SD card is, on the PC |
 | `-start <file>` | A program on the storage |
 | `-card <file>` | A card's image, on the storage |
