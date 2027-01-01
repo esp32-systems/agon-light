@@ -33,7 +33,7 @@ LOAD_AT = None
 def CardFolder(link,storage):
     """The folder that is the Agon's card : all of the storage, or its own."""
     if link.Command("SET","CARD") == "1": return ""
-    for folder in ("/agon-light","/agon-light/card") if storage.Exists("/agon-light") else ("/card",):
+    for folder in ("/software/agon-light","/software/agon-light/card") if storage.Exists("/software/agon-light") else ("/card",):
         if not storage.Exists(folder): storage.MakeDirectory(folder)
     return folder
 

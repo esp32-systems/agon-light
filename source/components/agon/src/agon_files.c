@@ -449,5 +449,5 @@ void FILReset(void) {
     isStarted = true;
     strcpy(current,"/");volume = 0;isFirstOpen = false;                                 // (Restarting it starts the program again.)
     static char folder[] = HOME "/card",home[] = HOME "/";
-    if (STGIsAvailable() && !isAll) { if (HOME[0]) { home[strlen(HOME)] = '\0';FSCreateDirectory(home); } if (FSCreateDirectory(folder) >= 0) FILAddBASIC(); }
+    if (STGIsAvailable() && !isAll) { if (HOME[0]) { home[strlen(HOME)] = '\0';FSCreateDirectory("/software");FSCreateDirectory(home); } if (FSCreateDirectory(folder) >= 0) FILAddBASIC(); }
 }

@@ -23,5 +23,5 @@ enum { FF_MOUNT,FF_OPEN,FF_CLOSE,FF_READ,FF_WRITE,FF_LSEEK,FF_TRUNCATE,FF_SYNC,F
 #define HOME            ""
 #else
 #define ROM_DIRECTORY   STG_ROMS "agon-light"
-#define HOME            "/agon-light"                                                     // The rest of the board's card is for other things.
+#define HOME            "/software/agon-light"                                      // The rest of the board's card is for other things.
 #endif

@@ -27,7 +27,7 @@ It needs a C and C++ compiler, CMake and SDL3. `build/agon --help` lists the opt
 
 | "Card" in the menu | |
 | --- | --- |
-| Its folder | **`/agon-light/card` on the board's SD card. On a PC, the folder `card`** where it is started, or in `-storage` |
+| Its folder | **`/software/agon-light/card` on the board's SD card. On a PC, the folder `card`** where it is started, or in `-storage` |
 | All the storage | Everything on the board's card, or in the PC's folder |
 | A name | An image of a card (`.img`), as other emulators use. Choose one in the list of programs |
 
@@ -61,7 +61,7 @@ The keyboard and mouse are the Agon's own. **Two USB gamepads are its joysticks.
 
 ## The menu
 
-Arrow keys move and change, and Return chooses. What you choose is kept in `agon.cfg`, which is in `/agon-light` on the board.
+Arrow keys move and change, and Return chooses. What you choose is kept in `agon.cfg`, which is in `/software/agon-light` on the board.
 
 - **Program** and **Card** : above.
 - **Processor** : "Turbo" gives it all the time that there is.

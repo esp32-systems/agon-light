@@ -28,8 +28,8 @@
 #define DIRECTORY       "/"
 #define FILE_NAME       "/agon.cfg"
 #else
-#define DIRECTORY       "/agon-light"
-#define FILE_NAME       "/agon-light/agon.cfg"                                                      // The rest of the card is for other things.
+#define DIRECTORY       "/software/agon-light"
+#define FILE_NAME       "/software/agon-light/agon.cfg"                             // The rest of the card is for other things.
 #endif
 #define FILE_SIZE       (2048)                                                      // The most that is read
 #define USUAL_VOLUME    (70)
@@ -86,7 +86,7 @@ bool SETSave(void) {
     for (int i = 0;i < SETTINGS;i++) size += snprintf(data + size,sizeof(data) - size,"%s %d\n",settings[i].name,settings[i].get());
     if (CRDWhere()[0] == '/') size += snprintf(data + size,sizeof(data) - size,"card %s\n",CRDWhere());
     if (size >= (int)sizeof(data)) return false;
-    if (STGIsAvailable()) FSCreateDirectory(DIRECTORY);                             // A new card hasn't got it.
+    if (STGIsAvailable()) FSCreateDirectory("/software"),FSCreateDirectory(DIRECTORY); // A new card hasn't got it.
     int32_t h = STGIsAvailable() ? FSOpenMode(FILE_NAME,FSMODE_WRITE | FSMODE_CREATE) : -1;
     if (h < 0) return false;
     bool ok = FSWrite(h,data,size) == size;
